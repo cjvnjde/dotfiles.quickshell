@@ -13,7 +13,8 @@ Rectangle {
     required property color lavender
     required property string fontFamily
 
-    width: Math.max(height, toggleIcon.width + height - toggleIcon.height)
+    // Reserve one fixed slot for both glyphs so toggling never shifts siblings.
+    width: height
     height: 20
     radius: 6
     color: island.keepAwake.enabled || toggleMouse.containsMouse ? surface : base

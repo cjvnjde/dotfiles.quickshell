@@ -10,6 +10,7 @@ PanelWindow {
     required property var modelData
     required property var privacy
     required property var keepAwake
+    required property var focusState
     screen: modelData
     readonly property var monitor: Hyprland.monitorFor(screen)
     readonly property bool specialOpen: !!monitor?.lastIpcObject?.specialWorkspace?.name
@@ -65,6 +66,10 @@ PanelWindow {
             foreground: bar.foreground
             lavender: bar.lavender
             holdOpen: trayIsland.open
+            persistentIslands: [
+                bar.focusState.enabled ? focusIsland : null,
+                bar.keepAwake.enabled ? keepAwakeIsland : null
+            ]
 
             TrayIsland {
                 id: trayIsland
@@ -72,7 +77,18 @@ PanelWindow {
                 surface: bar.surface
             }
 
+            FocusIsland {
+                id: focusIsland
+                focusState: bar.focusState
+                base: bar.base
+                surface: bar.surface
+                foreground: bar.foreground
+                lavender: bar.lavender
+                fontFamily: bar.fontFamily
+            }
+
             KeepAwakeIsland {
+                id: keepAwakeIsland
                 keepAwake: bar.keepAwake
                 base: bar.base
                 surface: bar.surface

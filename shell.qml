@@ -5,6 +5,7 @@ import Quickshell
 
 ShellRoot {
     PrivacyState { id: privacyState }
+    FocusState { id: focusState }
     Scope {
         id: keepAwakeState
         property bool enabled: false
@@ -17,7 +18,7 @@ ShellRoot {
 
     Variants {
         model: Quickshell.screens
-        Bar { privacy: privacyState; keepAwake: keepAwakeState }
+        Bar { privacy: privacyState; keepAwake: keepAwakeState; focusState: focusState }
     }
 
     Launcher {}

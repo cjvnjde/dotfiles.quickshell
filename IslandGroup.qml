@@ -14,8 +14,30 @@ Item {
     property bool pinned: false
     property bool holdOpen: false
     property int spacing: 4
-    readonly property bool expanded: holdOpen || pinned || (hover.hovered && !dismissed)
+    // Explicit island instances to retain when collapsed; never clone/reparent them.
+    property var persistentIslands: []
+    readonly property bool expanded: holdOpen || pinned || (hover.hovered && !dismissed && hoverRevealed)
     property bool dismissed: false
+    property bool hoverRevealed: false
+    property real progress: expanded ? 1 : 0
+    Behavior on progress {
+        NumberAnimation { duration: 200; easing.type: Easing.InOutCubic }
+    }
+
+    // State changes cannot affect expanded geometry: at progress=1 every island
+    // uses its original slot. Packing active islands happens only on collapse.
+    readonly property var layout: {
+        let full = 0, compact = 0;
+        const entries = [];
+        for (const item of contents.children) {
+            const keep = persistentIslands.includes(item);
+            entries.push({ item: item, fullX: full, compactX: compact, keep: keep });
+            if (!item.visible || item.width <= 0) continue;
+            full += item.width + spacing;
+            if (keep) compact += item.width + spacing;
+        }
+        return { entries: entries, fullWidth: full, compactWidth: compact };
+    }
 
     implicitWidth: toggle.width + reveal.width
     implicitHeight: 20
@@ -31,29 +53,68 @@ Item {
     HoverHandler {
         id: hover
         onHoveredChanged: {
-            if (!hovered) group.dismissed = false;
+            if (!hovered) {
+                group.dismissed = false;
+                group.hoverRevealed = false;
+            }
         }
     }
 
     Item {
         id: reveal
         x: group.direction === Qt.LeftEdge ? 0 : toggle.width
-        width: group.expanded && contents.width > 0 ? contents.width + group.spacing : 0
+        width: group.layout.compactWidth
+            + (group.layout.fullWidth - group.layout.compactWidth) * group.progress
         height: group.height
         clip: true
-        enabled: group.expanded
 
-        Behavior on width {
-            NumberAnimation { duration: 200; easing.type: Easing.InOutCubic }
-        }
-
-        Row {
+        Item {
             id: contents
-            x: group.direction === Qt.LeftEdge ? reveal.width - width - group.spacing : group.spacing
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: group.spacing
-            // Keep the fade tied to the slide in both directions.
-            opacity: width > 0 ? Math.min(1, reveal.width / (width + group.spacing)) : 0
+            x: group.direction === Qt.LeftEdge ? 0 : group.spacing
+            width: reveal.width
+            height: group.height
+        }
+    }
+
+    Repeater {
+        model: group.layout.entries
+        delegate: Item {
+            id: placement
+            required property var modelData
+            readonly property real collapsedX: modelData.keep ? modelData.compactX
+                : modelData.fullX - (group.direction === Qt.LeftEdge
+                    ? group.layout.fullWidth - group.layout.compactWidth : 0)
+            Binding {
+                target: placement.modelData.item
+                property: "x"
+                restoreMode: Binding.RestoreNone
+                value: placement.collapsedX
+                    + (placement.modelData.fullX - placement.collapsedX) * group.progress
+            }
+            Binding {
+                target: placement.modelData.item
+                property: "y"
+                restoreMode: Binding.RestoreNone
+                value: (group.height - placement.modelData.item.height) / 2
+            }
+            Binding {
+                target: placement.modelData.item
+                property: "opacity"
+                restoreMode: Binding.RestoreNone
+                value: placement.modelData.keep ? 1 : group.progress
+            }
+            Binding {
+                target: placement.modelData.item
+                property: "enabled"
+                restoreMode: Binding.RestoreNone
+                value: group.expanded || placement.modelData.keep
+            }
+            Binding {
+                target: placement.modelData.item
+                property: "z"
+                restoreMode: Binding.RestoreNone
+                value: placement.modelData.keep ? 1 : 0
+            }
         }
     }
 
@@ -74,6 +135,12 @@ Item {
             anchors.centerIn: parent
             text: (group.direction === Qt.LeftEdge) !== group.expanded ? "<" : ">"
             color: group.pinned ? group.base : group.foreground
+        }
+
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered && !group.dismissed) group.hoverRevealed = true;
+            }
         }
 
         MouseArea {

@@ -16,6 +16,8 @@ so `shell.qml` is the default config: run it with plain `qs`.
 | `WorkspaceIsland.qml` | Per-monitor active workspace and workspace buttons: fixed 1–5 plus higher workspaces on demand |
 | `StatusIsland.qml` | Auto-hiding Bluetooth/privacy/mute badges and their hover hints |
 | `KeepAwakeIsland.qml` | Coffee/moon toggle with a Wayland idle inhibitor and shared state across monitors |
+| `FocusIsland.qml` | Bell toggle for mako Do Not Disturb in the right-hand collapsible group |
+| `FocusState.qml` | Shared mako mode polling and focus toggle, preserving state across reloads |
 | `AudioIsland.qml` | Output volume, scroll/middle-click controls, and ownership of the sound popup |
 | `CalendarIsland.qml` | 12-hour clock, minute updates, and ownership of the calendar popup |
 | `TrayIsland.qml` | All registered tray apps in one auto-hiding island, with activation, native menus, and hover names |
@@ -63,7 +65,7 @@ island binds an idle inhibitor to its own bar window.
 
 ### Collapsible groups
 
-`Bar.qml` places the tray and keep-awake islands inside one `IslandGroup`.
+`Bar.qml` places the tray, focus, and keep-awake islands inside one right-hand `IslandGroup`.
 The tray contains apps that register status icons, not every background process.
 Hover the arrow to reveal the children; opening and closing use the same 200 ms
 slide with the fade tied to the slide progress. Moving between children or across
@@ -72,10 +74,22 @@ to pin it open (lavender); click again to collapse even while still hovering.
 Leave and re-enter to reveal it again.
 Child controls keep their own actions and do not toggle the group.
 
+Active **Focus mode** and **Keep awake** islands remain visible beside the arrow
+when collapsed. While expanded, activating or deactivating either control leaves
+all islands in their original slots—nothing jumps under the pointer. Only closing
+the group packs the active islands into the compact layout; opening reveals the
+same instances in their normal order, without duplicates. Hovering a retained
+active control does not expand the group; hover the arrow instead. Clicking a
+retained control to deactivate it returns it to the hidden portion.
+
 To make another group, instantiate `IslandGroup` and put any island instances
 inside it, passing their usual explicit dependencies and palette properties.
 The group itself takes `base`, `surface`, `foreground`, and `lavender`.
 Each instance has independent hover/pin state, reset on shell startup/reload.
+Bind `persistentIslands` to an array of the actual island instances that should
+remain visible when collapsed (null entries are ignored). The group owns child
+position, opacity, enabled state, and stacking; child visibility and size remain
+owned by each island. Active-state changes do not alter fully expanded geometry.
 
 - `direction: Qt.LeftEdge` (default): children appear left of the arrow.
 - `direction: Qt.RightEdge`: children appear right of the arrow.
@@ -124,6 +138,16 @@ locking, screen-off, and suspend are inhibited through Wayland, including
 Hypridle's configured idle listeners. Click again to restore the usual timeouts.
 Manual lock/suspend still work. State is shared across monitors, starts off on
 Quickshell startup/reload, and is released automatically when Quickshell exits.
+
+The bell island inside the right-hand collapsible group toggles **Focus mode**
+using mako's `do-not-disturb` mode. A lavender crossed-out bell means notification
+popups and sounds are suppressed, including critical alerts (the mako config must
+set `invisible=1` and `on-notify=none` for this mode). Notifications are not deleted;
+mako retains them according to its usual history/timeout rules. Click again to
+allow notifications. This does not mute application audio or non-mako alerts.
+State is shared across monitors, survives Quickshell reloads/restarts, and follows
+external `makoctl mode` changes within two seconds. Other mako modes are preserved.
+If mako cannot be reached, the icon dims and its tooltip reports unavailability.
 
 The sound island beside the clock always shows output volume. Click it for output
 and microphone controls: each has a mute icon, label, and default-device picker
