@@ -6,6 +6,7 @@ import Quickshell
 ShellRoot {
     PrivacyState { id: privacyState }
     FocusState { id: focusState }
+    ObsRecordingState { id: recordingState }
     Scope {
         id: keepAwakeState
         property bool enabled: false
@@ -18,7 +19,12 @@ ShellRoot {
 
     Variants {
         model: Quickshell.screens
-        Bar { privacy: privacyState; keepAwake: keepAwakeState; focusState: focusState }
+        Bar {
+            privacy: privacyState
+            keepAwake: keepAwakeState
+            focusState: focusState
+            recording: recordingState
+        }
     }
 
     Launcher {}

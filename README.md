@@ -18,6 +18,8 @@ so `shell.qml` is the default config: run it with plain `qs`.
 | `KeepAwakeIsland.qml` | Coffee/moon toggle with a Wayland idle inhibitor and shared state across monitors |
 | `FocusIsland.qml` | Bell toggle for mako Do Not Disturb in the right-hand collapsible group |
 | `FocusState.qml` | Shared mako mode polling and focus toggle, preserving state across reloads |
+| `ObsRecordingIsland.qml` | OBS recording/paused icon and elapsed timer in the right-hand collapsible group |
+| `ObsRecordingState.qml` / `obs-recording-status.lua` | Shared status reader and local OBS script that publishes a recording heartbeat |
 | `AudioIsland.qml` | Output volume, scroll/middle-click controls, and ownership of the sound popup |
 | `CalendarIsland.qml` | 12-hour clock, minute updates, and ownership of the calendar popup |
 | `TrayIsland.qml` | All registered tray apps in one auto-hiding island, with activation, native menus, and hover names |
@@ -65,7 +67,7 @@ island binds an idle inhibitor to its own bar window.
 
 ### Collapsible groups
 
-`Bar.qml` places the tray, focus, and keep-awake islands inside one right-hand `IslandGroup`.
+`Bar.qml` places the OBS recording, tray, focus, and keep-awake islands inside one right-hand `IslandGroup`.
 The tray contains apps that register status icons, not every background process.
 Hover the arrow to reveal the children; opening and closing use the same 200 ms
 slide with the fade tied to the slide progress. Moving between children or across
@@ -109,6 +111,14 @@ QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_Island
 
 
 ### Behavior
+
+**OBS recording:** In OBS, open **Tools → Scripts**, click **+**, and add
+`~/.config/quickshell/obs-recording-status.lua` before starting a recording.
+OBS saves the script with the scene collection; add it to any other collections
+where you want the timer. No WebSocket server is needed. The timer appears only
+while recording or paused and only when the arrow group is open. A pink dot means
+recording, and an amber pause icon means paused; the elapsed time freezes on pause.
+Quickshell reloads preserve the time because OBS owns it.
 
 
 The bar is 24 logical pixels high (20-pixel islands), with a constant zero

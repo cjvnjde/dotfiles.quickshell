@@ -11,6 +11,7 @@ PanelWindow {
     required property var privacy
     required property var keepAwake
     required property var focusState
+    required property ObsRecordingState recording
     screen: modelData
     readonly property var monitor: Hyprland.monitorFor(screen)
     readonly property bool specialOpen: !!monitor?.lastIpcObject?.specialWorkspace?.name
@@ -70,6 +71,13 @@ PanelWindow {
                 bar.focusState.enabled ? focusIsland : null,
                 bar.keepAwake.enabled ? keepAwakeIsland : null
             ]
+
+            ObsRecordingIsland {
+                recording: bar.recording
+                base: bar.base
+                foreground: bar.foreground
+                fontFamily: bar.fontFamily
+            }
 
             TrayIsland {
                 id: trayIsland
